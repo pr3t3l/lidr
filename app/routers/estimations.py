@@ -26,15 +26,15 @@ class EstimationResponse(BaseModel):
 @router.post("/estimate", response_model=EstimationResponse)
 async def create_estimation(request: EstimationRequest):
     try:
-        text = generate_estimation(
+        call = generate_estimation(
             user_message=request.transcription,
             history_messages=[],
             metadata=ProjectMetadata(),
         )
         return EstimationResponse(
-            estimation=text,
-            model=settings.llm_model,
-            provider=settings.llm_provider,
+            estimation=call.text,
+            model=call.model,
+            provider=call.provider,
         )
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))

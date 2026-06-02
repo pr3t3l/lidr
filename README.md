@@ -1,6 +1,33 @@
 # Estimador CAG
 
-Servicio de estimacion de software con arquitectura CAG (contexto inyectado en cada llamada al LLM). Esta rama (`pre-session-05`) anade **memoria conversacional** y soporte de **adjuntos** sobre la baseline de la sesion 04.
+Servicio de estimacion de software con arquitectura CAG (contexto inyectado en cada llamada al LLM).
+
+Ramas con entregables:
+
+- `pre-session-05` — memoria conversacional + adjuntos.
+- `pre-session-06` — observabilidad por turno (`turn_observed`), stress test del CAG, framework de metricas extendido y `evals/stress/REPORT.md`.
+
+## Stress test (rama `pre-session-06`)
+
+- `evals/stress/scenarios.py` — 3 perfiles multi-turno (growing / pivot / contradiction) con fact-tracker.
+- `evals/stress/fixtures/build_pdfs.py` — generador determinista de PDFs de 5/20/50/100 KB.
+- `evals/stress/metrics.py` — `LatencyBudgetMetric`, `CostBudgetMetric`, `MemoryDriftMetric`.
+- `evals/stress/run.py` — runner end-to-end (HTTP o in-process ASGI).
+- `evals/stress/results.csv` y `results_deep_growing.csv` — datos crudos (75 + 10 filas, $4.36 en Anthropic).
+- `evals/stress/REPORT.md` — deliverable.
+
+Ejecucion completa del stress test:
+
+```bash
+uv run python -m evals.stress.run \
+    --scenarios growing,pivot,contradiction \
+    --attachment-sizes 0,5,20,50,100 \
+    --repeats 1 \
+    --max-turns 5 \
+    --output evals/stress/results.csv
+```
+
+Sin `--http`, el runner usa `httpx.ASGITransport` y monta la app FastAPI in-process.
 
 ## Que hay nuevo en `pre-session-05`
 

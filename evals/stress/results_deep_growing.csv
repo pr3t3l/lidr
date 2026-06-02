@@ -1,0 +1,11 @@
+scenario,attachment_size_kb,repeat,turn_index,enriched_transcript_chars,attachments_total_chars,messages_in_window,anchors_count,summary_chars,tokens_in,tokens_out,cost_usd,cumulative_cost_usd,latency_ms,cache_hit_kind,last_resolved_tier,latency_budget_pass,cost_budget_pass,memory_drift_score
+growing,0,0,1,130,0,2,0,0,1660,745,0.005385,0.005385,7630.946,none,default,0,1,1.0
+growing,0,0,2,79,0,4,0,0,2544,930,0.007194,0.012579,6301.656,none,default,0,1,1.0
+growing,0,0,3,61,0,6,0,0,3596,1142,0.009306,0.021885,9091.917,none,default,0,1,1.0
+growing,0,0,4,71,0,8,0,0,5017,1546,0.012747,0.034632,12071.678,none,default,0,1,1.0
+growing,0,0,5,70,0,10,0,0,6540,1632,0.0147,0.049332,12773.648,none,default,0,1,1.0
+growing,0,0,6,65,0,12,0,0,8072,1680,0.016472,0.065804,12624.322,none,default,0,1,1.0
+growing,0,0,7,69,0,12,0,0,9618,1668,0.017958,0.083762,12390.685,none,default,0,1,1.0
+growing,0,0,8,64,0,12,0,0,10488,1682,0.018898,0.10266,11606.102,none,default,0,1,1.0
+growing,0,0,9,50,0,12,0,0,11208,1705,0.019733,0.122393,12389.169,none,default,0,1,1.0
+growing,0,0,10,59,0,12,0,0,11716,1776,0.020596,0.142989,17200.529,none,default,0,0,1.0

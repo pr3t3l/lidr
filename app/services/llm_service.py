@@ -1,13 +1,13 @@
-"""Servicio LLM con soporte multi-turno y extractor de project_metadata.
-
-El system prompt se regenera en cada llamada inyectando el bloque
-<project_metadata> con los hechos conocidos. Tras la respuesta, una
-segunda llamada (extractor) actualiza el ProjectMetadata de la sesion.
+"""Servicio LLM con soporte multi-turno, extractor de metadata y
+observabilidad por llamada (latency, tokens, cost).
 """
 from __future__ import annotations
 
 import json
 import logging
+import time
+from dataclasses import dataclass
+from typing import Any
 
 import anthropic
 
@@ -16,6 +16,39 @@ from app.context.examples import ESTIMATION_EXAMPLES
 from app.sessions import ProjectMetadata
 
 logger = logging.getLogger(__name__)
+
+
+# Precio por 1M tokens en USD. Fuente: tabla publica Anthropic.
+# Mantenido como constante de modulo - cambia con el tiempo.
+MODEL_COSTS: dict[str, dict[str, float]] = {
+    "claude-haiku-4-5": {"input": 1.00, "output": 5.00},
+    "claude-sonnet-4-6": {"input": 3.00, "output": 15.00},
+    "claude-opus-4-7": {"input": 15.00, "output": 75.00},
+    # Fallback aproximado para variantes desconocidas.
+    "_default": {"input": 1.00, "output": 5.00},
+}
+
+
+@dataclass
+class LLMCall:
+    """Resultado observable de una llamada al LLM."""
+
+    text: str
+    model: str
+    provider: str
+    latency_ms: float
+    tokens_in: int
+    tokens_out: int
+    cost_usd: float
+
+
+def _price(model: str) -> dict[str, float]:
+    return MODEL_COSTS.get(model, MODEL_COSTS["_default"])
+
+
+def _cost_for(model: str, tokens_in: int, tokens_out: int) -> float:
+    price = _price(model)
+    return (tokens_in * price["input"] + tokens_out * price["output"]) / 1_000_000.0
 
 
 def _render_metadata_block(metadata: ProjectMetadata) -> str:
@@ -68,25 +101,59 @@ def _client() -> anthropic.Anthropic:
     return anthropic.Anthropic(api_key=settings.anthropic_api_key)
 
 
+def _call(
+    *, system: str, messages: list[dict], max_tokens: int
+) -> LLMCall:
+    client = _client()
+    started = time.perf_counter()
+    # Retry simple ante 5xx / rate limit transitorios de la API.
+    response = None
+    for attempt in range(3):
+        try:
+            response = client.messages.create(
+                model=settings.llm_model,
+                max_tokens=max_tokens,
+                system=system,
+                messages=messages,
+            )
+            break
+        except (anthropic.InternalServerError, anthropic.RateLimitError,
+                anthropic.APITimeoutError) as exc:
+            if attempt == 2:
+                raise
+            wait = 2 ** attempt
+            logger.warning("llm transient error attempt=%s wait=%ss: %s", attempt, wait, exc)
+            time.sleep(wait)
+    assert response is not None
+    latency_ms = (time.perf_counter() - started) * 1000.0
+    text = response.content[0].text
+    usage = getattr(response, "usage", None)
+    tokens_in = int(getattr(usage, "input_tokens", 0) or 0)
+    tokens_out = int(getattr(usage, "output_tokens", 0) or 0)
+    cost = _cost_for(settings.llm_model, tokens_in, tokens_out)
+    return LLMCall(
+        text=text,
+        model=settings.llm_model,
+        provider=settings.llm_provider,
+        latency_ms=latency_ms,
+        tokens_in=tokens_in,
+        tokens_out=tokens_out,
+        cost_usd=cost,
+    )
+
+
 def generate_estimation(
     user_message: str,
     history_messages: list[dict],
     metadata: ProjectMetadata,
-) -> str:
-    """Llama al LLM con system + historial previo + nuevo turno del usuario.
-
-    `history_messages` es la salida de ConversationHistory.to_messages() y NO
-    incluye el mensaje actual del usuario (se anade aqui).
-    """
-    client = _client()
+) -> LLMCall:
+    """Llama al LLM con system + historial previo + nuevo turno del usuario."""
     messages = [*history_messages, {"role": "user", "content": user_message}]
-    response = client.messages.create(
-        model=settings.llm_model,
-        max_tokens=1500,
+    return _call(
         system=build_system_prompt(metadata),
         messages=messages,
+        max_tokens=1500,
     )
-    return response.content[0].text
 
 
 _EXTRACTOR_SYSTEM = """Eres un extractor estructurado. Lees una conversacion
@@ -112,34 +179,25 @@ Reglas:
 def extract_metadata_update(
     user_message: str,
     assistant_message: str,
-) -> ProjectMetadata:
-    """Segunda llamada al LLM para extraer hechos del nuevo turno.
-
-    Si el JSON viene mal, devolvemos un ProjectMetadata vacio en lugar de
-    propagar el error: el turno principal ya tuvo exito y no queremos
-    romper la respuesta al usuario.
-    """
-    client = _client()
+) -> tuple[ProjectMetadata, LLMCall | None]:
     prompt = (
         "Conversacion (ultimo turno):\n\n"
         f"[user]\n{user_message}\n\n[assistant]\n{assistant_message}\n\n"
         "Extrae el JSON segun el schema."
     )
     try:
-        response = client.messages.create(
-            model=settings.llm_model,
-            max_tokens=400,
+        call = _call(
             system=_EXTRACTOR_SYSTEM,
             messages=[{"role": "user", "content": prompt}],
+            max_tokens=400,
         )
-        raw = response.content[0].text.strip()
-        # Tolerancia a fences accidentales.
+        raw = call.text.strip()
         if raw.startswith("```"):
             raw = raw.strip("`")
             if raw.lower().startswith("json"):
                 raw = raw[4:].strip()
         data = json.loads(raw)
-        return ProjectMetadata.model_validate(data)
+        return ProjectMetadata.model_validate(data), call
     except Exception as exc:  # noqa: BLE001
         logger.warning("metadata extractor failed: %s", exc)
-        return ProjectMetadata()
+        return ProjectMetadata(), None

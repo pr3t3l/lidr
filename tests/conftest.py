@@ -30,9 +30,15 @@ def fake_llm(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
         def __init__(self, text: str) -> None:
             self.text = text
 
+    class _FakeUsage:
+        def __init__(self, tin: int, tout: int) -> None:
+            self.input_tokens = tin
+            self.output_tokens = tout
+
     class _FakeResponse:
-        def __init__(self, text: str) -> None:
+        def __init__(self, text: str, tin: int = 100, tout: int = 50) -> None:
             self.content = [_FakeContent(text)]
+            self.usage = _FakeUsage(tin, tout)
 
     class _FakeMessages:
         def create(self, *, model: str, max_tokens: int, system: str,

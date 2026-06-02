@@ -116,6 +116,10 @@ class _SessionState:
         self.session_id = session_id
         self.history = ConversationHistory(max_turns=max_turns)
         self.project_metadata = ProjectMetadata()
+        # Observabilidad: contador y ultimo turn_observed (para el stress test
+        # leer el ultimo evento sin necesidad de parsear logs).
+        self.turn_index = 0
+        self.last_turn_observation: dict | None = None
 
     def snapshot(self) -> Session:
         return Session(
@@ -123,6 +127,25 @@ class _SessionState:
             history=[Message(**m) for m in self.history.to_messages()],
             project_metadata=self.project_metadata,
         )
+
+    # Stubs minimos para campos que el enunciado del stress test asume
+    # pero que esta baseline (post-sesion 5 minimalista) aun no calcula.
+    # El reporte explica honestamente que estos valores son fijos.
+    @property
+    def anchors_count(self) -> int:
+        return 0
+
+    @property
+    def summary_chars(self) -> int:
+        return 0
+
+    @property
+    def last_resolved_tier(self) -> str:
+        return "default"
+
+    @property
+    def last_tier_rule(self) -> str:
+        return "n/a"
 
 
 class SessionStore:

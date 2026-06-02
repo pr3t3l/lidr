@@ -3,3 +3,6 @@
 __pycache__/
 *.pyc
 .python-version
+
+# PDFs are generated deterministically by evals/stress/fixtures/build_pdfs.py
+evals/stress/fixtures/pdfs/
