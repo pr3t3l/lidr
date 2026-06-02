@@ -1,0 +1,94 @@
+# Estimador CAG
+
+Servicio de estimacion de software con arquitectura CAG (contexto inyectado en cada llamada al LLM). Esta rama (`pre-session-05`) anade **memoria conversacional** y soporte de **adjuntos** sobre la baseline de la sesion 04.
+
+## Que hay nuevo en `pre-session-05`
+
+- `app/sessions.py`: `ConversationHistory` (ventana deslizante), `ProjectMetadata` (Pydantic) y `SessionStore` en memoria del proceso.
+- `app/routers/sessions.py`: `POST /sessions`, `POST /sessions/{id}/estimate` (multipart), `GET /sessions/{id}`, `DELETE /sessions/{id}`.
+- `app/services/attachment_service.py`: extraccion local de PDF (`pypdf`) y Word (`python-docx`).
+- `app/services/llm_service.py`: system prompt con bloque `<project_metadata>`, multi-turno y extractor LLM de metadata.
+- `client/streamlit_app.py`: chat con creacion de sesion, panel de `project_metadata` y boton "Nueva conversacion".
+- `tests/test_sessions.py`: tres tests de integracion del Paso 7.
+
+## Decisiones del ejercicio
+
+**Camino de adjuntos: B (extraccion local).** Usamos `pypdf` para PDF y `python-docx` para Word. El texto extraido se concatena al `transcript` con el separador `--- attachment: <filename> ---` antes de enviarse al LLM. Motivo: independencia del proveedor (Anthropic/OpenAI no condicionan el formato), control sobre el preprocesado y preparacion del terreno para chunking/RAG en el modulo siguiente. Trade-off: perdemos fidelidad de layout (tablas complejas, diagramas) que un modelo multimodal interpretaria mejor.
+
+**Extraccion de `project_metadata`: extractor LLM.** Tras cada turno, una segunda llamada al modelo con un system prompt que exige JSON-only devuelve los hechos detectados (`project_name`, `assumed_team_size`, `mentioned_technologies`, `agreed_scope`). El delta se fusiona con el `ProjectMetadata` previo (las tecnologias se acumulan sin duplicados). Motivo: una heuristica con regex es fragil para texto libre del cliente; el coste extra de una llamada se asume aceptable en esta fase, y el extractor tolera fallos (devuelve metadata vacia si el JSON viene mal) para no romper el turno principal.
+
+**Volatilidad aceptada.** Las sesiones viven en un `dict` del proceso de FastAPI. Reiniciar el servicio borra todo. Aceptable en esta fase: el objetivo del ejercicio es separar **historial** (lista de mensajes con ventana deslizante) de **memoria** (`project_metadata` regenerada en el system prompt cada turno). La persistencia entra en sesiones posteriores.
+
+**Ventana deslizante.** `MAX_TURNS = 6` por defecto (12 mensajes user+assistant). El system prompt no se almacena en el historial: se regenera en cada llamada inyectando el `project_metadata` actual, por lo que la memoria sobrevive aunque se descarten turnos antiguos.
+
+## Levantar el servicio
+
+```bash
+# 1. Variables de entorno
+cp .env.example .env
+# editar .env con ANTHROPIC_API_KEY
+
+# 2. Instalar dependencias
+uv sync
+
+# 3. API
+uv run uvicorn app.main:app --reload --port 8000
+# Swagger: http://localhost:8000/docs
+
+# 4. Cliente Streamlit (en otra terminal)
+uv run streamlit run client/streamlit_app.py
+```
+
+## Endpoints
+
+| Metodo | Ruta | Descripcion |
+| --- | --- | --- |
+| `POST` | `/sessions` | Crea una sesion vacia y devuelve `session_id` (UUID v4). |
+| `GET`  | `/sessions/{id}` | Devuelve el `project_metadata` y el historial actual. |
+| `POST` | `/sessions/{id}/estimate` | `multipart/form-data` con `transcript: str` y `attachments: list[UploadFile]` opcional. Devuelve la estimacion, el `project_metadata` actualizado y la lista de adjuntos procesados. |
+| `DELETE` | `/sessions/{id}` | Elimina la sesion. |
+| `POST` | `/api/v1/estimate` | Endpoint legacy stateless (sesion 04). Sigue funcionando. |
+| `GET` | `/health` | Healthcheck. |
+
+### Ejemplo `curl`
+
+```bash
+SESSION=$(curl -s -X POST http://localhost:8000/sessions | jq -r .session_id)
+
+curl -X POST "http://localhost:8000/sessions/$SESSION/estimate" \
+  -F 'transcript=FintechCorp necesita un backend PSD2 con OAuth 2.0' \
+  -F 'attachments=@spec.pdf'
+```
+
+## Tests
+
+```bash
+uv run pytest
+```
+
+Tres tests con la API de Anthropic mockeada (no se consume cuota):
+1. `test_session_metadata_updates_across_turns`: `project_metadata` se actualiza entre turnos y acumula tecnologias.
+2. `test_pdf_attachment_changes_output`: un PDF adjunto se procesa y altera la salida del LLM.
+3. `test_sliding_window_caps_history`: tras 8 turnos, el historial enviado a la API LLM no supera `MAX_TURNS * 2 + 1` mensajes.
+
+## Estructura
+
+```
+app/
+  config.py
+  main.py
+  sessions.py                # ConversationHistory + ProjectMetadata + SessionStore
+  routers/
+    estimations.py           # /api/v1/estimate (legacy)
+    sessions.py              # /sessions/*
+  services/
+    attachment_service.py    # extraccion PDF/DOCX (camino B)
+    llm_service.py           # multi-turno + extractor de metadata
+  context/
+    examples.py
+client/
+  streamlit_app.py
+tests/
+  conftest.py                # fake Anthropic + PDF de prueba
+  test_sessions.py
+```
