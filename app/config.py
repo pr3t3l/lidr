@@ -15,8 +15,10 @@ load_dotenv(override=True)
 
 class Settings(BaseSettings):
     anthropic_api_key: str = ""
+    openai_api_key: str = ""
     llm_provider: str = "anthropic"
     llm_model: str = "claude-haiku-4-5"
+    embeddings_model: str = "text-embedding-3-small"
 
     model_config = SettingsConfigDict(
         env_file=".env",

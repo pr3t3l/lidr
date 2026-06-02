@@ -6,6 +6,46 @@ Ramas con entregables:
 
 - `pre-session-05` — memoria conversacional + adjuntos.
 - `pre-session-06` — observabilidad por turno (`turn_observed`), stress test del CAG, framework de metricas extendido y `evals/stress/REPORT.md`.
+- `session-07/pre-exercise` — pipeline minimo de embeddings y chunking estructural sobre presupuestos JSON.
+
+## Pipeline de embeddings (rama `session-07/pre-exercise`)
+
+- `app/embedding_pipeline/schemas.py` — modelos Pydantic v2 (`Budget`, `BudgetComponent`, `Chunk`, `EmbeddedChunk`, `IngestRequest`/`Response`).
+- `app/embedding_pipeline/chunker.py` — `JSONStructuralChunker`: un componente = un chunk, con cabecera contextual del presupuesto padre.
+- `app/embedding_pipeline/embedder.py` — `OpenAIEmbedder` sobre `text-embedding-3-small` con batching (100) y retry exponencial ante `RateLimitError`.
+- `app/embedding_pipeline/router.py` — `POST /embeddings/ingest`, expuesto en `/docs`.
+- `app/embedding_pipeline/SANITY_CHECK.md` — 3 parejas de validacion con cifras reales.
+- `data/budgets_sample.json` — 15 presupuestos sinteticos (sectores y stacks variados).
+- `scripts/compare.py` — CLI de similitud coseno (implementada a mano, sin numpy).
+
+Variables necesarias en `.env`: `OPENAI_API_KEY`.
+
+### Ejecucion
+
+```bash
+# Servidor
+uv run uvicorn app.main:app --reload --port 8000
+# POST /embeddings/ingest disponible en http://localhost:8000/docs
+
+# CLI fuera del contenedor
+uv run python scripts/compare.py \
+    --text-a "OAuth 2.0 authentication backend for fintech" \
+    --text-b "JWT-based authorization service for banking app"
+
+# CLI dentro del contenedor (si /usa docker compose)
+docker compose exec servicio_ia \
+    python scripts/compare.py --text-a "..." --text-b "..."
+```
+
+### Ejemplo de request al endpoint
+
+```bash
+curl -X POST http://localhost:8000/embeddings/ingest \
+    -H 'Content-Type: application/json' \
+    --data @data/budgets_sample.json | jq '.stats'
+# (el body real es {"budgets": [...]}; usar:)
+jq '{budgets: .}' data/budgets_sample.json | curl ... --data @-
+```
 
 ## Stress test (rama `pre-session-06`)
 

@@ -1,5 +1,6 @@
 from fastapi import FastAPI
 
+from app.embedding_pipeline.router import router as embeddings_router
 from app.routers import estimations, sessions
 
 app = FastAPI(
@@ -18,6 +19,12 @@ app.include_router(
     sessions.router,
     prefix="/sessions",
     tags=["sesiones conversacionales"],
+)
+
+app.include_router(
+    embeddings_router,
+    prefix="/embeddings",
+    tags=["embeddings"],
 )
 
 
