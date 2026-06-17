@@ -7,6 +7,60 @@ Ramas con entregables:
 - `pre-session-05` — memoria conversacional + adjuntos.
 - `pre-session-06` — observabilidad por turno (`turn_observed`), stress test del CAG, framework de metricas extendido y `evals/stress/REPORT.md`.
 - `session-07/pre-exercise` — pipeline minimo de embeddings y chunking estructural sobre presupuestos JSON.
+- `session-08/pgvector-search` — persistencia en Postgres + pgvector (Alembic) y endpoint `POST /search` de busqueda semantica.
+
+## Persistencia + busqueda semantica (rama `session-08/pgvector-search`)
+
+Persiste el pipeline de la Sesion 07 en **Postgres + pgvector** y expone busqueda
+semantica sobre los presupuestos historicos.
+
+- `docker-compose.yml` — Postgres 16 con pgvector (`pgvector/pgvector:pg16`) + servicio `ai_service`.
+- `Dockerfile` / `.dockerignore` — imagen del servicio IA (uv).
+- `alembic/`, `alembic.ini` — migraciones async. `0001_initial_schema` crea la extension `vector`, las tablas `documents` y `chunks` y sus indices **no** vectoriales (btree + GIN).
+- `app/db/` — `Base`, modelos ORM (`Document`, `Chunk`) y engine/sesion async.
+- `app/embedding_pipeline/router.py` — `POST /embeddings/ingest` refactorizado: persiste documento + chunks en **una transaccion**; `409` si el `source_path` ya existe.
+- `app/routers/search.py` — `POST /search`: top-k por distancia coseno (operador `<=>`).
+- `ingest_corpus.py` — carga los 15 presupuestos de `data/budgets_sample.json` via el endpoint de ingesta.
+- `query_examples.py` — 5 queries representativas contra `/search` (reemplaza `scripts/compare.py`).
+- `output_examples.txt` — salida de `query_examples.py` contra el corpus.
+
+### Puesta en marcha
+
+```bash
+# 0. .env con OPENAI_API_KEY (ver .env.example)
+cp .env.example .env
+
+# 1. Postgres con pgvector
+docker compose up -d postgres
+docker compose exec postgres psql -U estimator -d estimator -c "SELECT version();"
+
+# 2. Migraciones: extension vector + tablas + indices
+docker compose run --rm ai_service alembic upgrade head
+
+# 3. Ingesta del corpus (15 presupuestos -> documents + chunks con embeddings)
+docker compose run --rm ai_service python ingest_corpus.py
+
+# 4. Demo de busqueda (5 queries, top-5 cada una)
+docker compose run --rm ai_service python query_examples.py | tee output_examples.txt
+```
+
+Los pasos 2-4 tambien corren en local con `uv run` (Postgres dockerizado, expuesto en `localhost:5432`): `uv run alembic upgrade head`, `uv run python ingest_corpus.py`, `uv run python query_examples.py`.
+
+### Contrato de los endpoints
+
+`POST /embeddings/ingest` — request `{ "source_path": "...", "document_type": "historical_budget", "content": { /* presupuesto */ } }`; response `{ "document_id", "chunks_created", "embedding_dimension", "ingestion_time_ms" }`; `409 { "detail": "Document already ingested", "document_id" }` si el `source_path` ya estaba ingestado.
+
+`POST /search` — request `{ "query": "...", "k": 5 }`; response `{ "query", "k", "search_time_ms", "results": [ { "chunk_id", "document_id", "chunk_type", "content", "distance", "metadata" } ] }`, ordenado por distancia coseno ascendente.
+
+### Decisiones de schema (se defienden en directo)
+
+**(a) Dos tablas (`documents` + `chunks`), no una.** Un presupuesto produce N chunks (uno por componente). Una sola tabla duplicaria la metadata del documento (cliente, sector, año, `project_summary`) en cada fila de chunk: redundancia y riesgo de inconsistencia. Con dos tablas y `ON DELETE CASCADE`, esa metadata vive una sola vez y borrar un presupuesto elimina automaticamente todos sus chunks, preservando integridad referencial. Es la normalizacion 1:N estandar.
+
+**(b) `metadata` como JSONB, no columnas.** Metadata estable y consultada por igualdad/orden (`document_type`, `chunk_type`, fechas) va en columnas tipadas; metadata variable o que el chunker puede enriquecer (tags, scope, tecnologias, sector) va en JSONB. Asi no migramos el schema cada vez que el chunker añade una clave nueva, y el indice **GIN** sobre el JSONB permite consultar por claves arbitrarias (p. ej. `metadata->>'sector' = 'fintech'`) sin re-migrar. Trade-off: menos garantias de tipo que una columna dedicada; aceptable para metadata exploratoria.
+
+**(c) `cosine_distance` (`<=>`), no L2 ni inner product.** Los embeddings de `text-embedding-3-small` vienen L2-normalizados, asi que coseno, inner product y L2 producen el **mismo ranking**. Elegimos coseno por dos razones: (1) es la convencion dominante en literatura RAG, y (2) alinea el operador de la query con la *operator class* del futuro indice HNSW (`vector_cosine_ops`). Esa alineacion es critica: si el indice se construye con una operator class distinta a la del operador de la query, Postgres **ignora el indice en silencio** y cae a sequential scan. Mantener coseno desde ahora evita esa trampa cuando se añada el indice en directo.
+
+**(d) Sin indice vectorial todavia (deliberado).** Con decenas de documentos y cientos de chunks, el sequential scan responde en pocos cientos de ms — suficiente. Y mas importante: el seq scan es el **baseline** contra el que se medira el impacto del indice (HNSW/IVFFlat) en la sesion en directo; añadirlo ahora ocultaria ese punto de partida. Por eso el `embedding` es `nullable` y solo creamos indices btree (`document_id`, `chunk_type`) y GIN (metadata), ninguno vectorial.
 
 ## Pipeline de embeddings (rama `session-07/pre-exercise`)
 
@@ -115,6 +169,8 @@ uv run streamlit run client/streamlit_app.py
 | `POST` | `/sessions/{id}/estimate` | `multipart/form-data` con `transcript: str` y `attachments: list[UploadFile]` opcional. Devuelve la estimacion, el `project_metadata` actualizado y la lista de adjuntos procesados. |
 | `DELETE` | `/sessions/{id}` | Elimina la sesion. |
 | `POST` | `/api/v1/estimate` | Endpoint legacy stateless (sesion 04). Sigue funcionando. |
+| `POST` | `/embeddings/ingest` | (sesion 08) Persiste un presupuesto como `document` + `chunks` con embeddings en una transaccion. `409` si el `source_path` ya existe. |
+| `POST` | `/search` | (sesion 08) Busqueda semantica: top-k chunks por distancia coseno. |
 | `GET` | `/health` | Healthcheck. |
 
 ### Ejemplo `curl`

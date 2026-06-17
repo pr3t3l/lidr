@@ -1,0 +1,41 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_DB: estimator
+      POSTGRES_USER: estimator
+      POSTGRES_PASSWORD: estimator
+    ports:
+      # Default 5432; override con POSTGRES_HOST_PORT si ese puerto del host ya
+      # esta ocupado (p. ej. otro Postgres local): POSTGRES_HOST_PORT=5433 docker compose up -d postgres
+      - "${POSTGRES_HOST_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U estimator -d estimator"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  ai_service:
+    build: .
+    depends_on:
+      postgres:
+        condition: service_healthy
+    # Las API keys (OPENAI_API_KEY, ANTHROPIC_API_KEY) se inyectan desde .env.
+    env_file:
+      - .env
+    environment:
+      # Override del host de BD: dentro de la red de compose el servicio se llama
+      # `postgres` (no localhost). Tiene prioridad sobre lo que venga en .env.
+      DATABASE_URL: postgresql+asyncpg://estimator:estimator@postgres:5432/estimator
+    ports:
+      - "8000:8000"
+    # Server por defecto. Para tareas puntuales:
+    #   docker compose run --rm ai_service alembic upgrade head
+    #   docker compose run --rm ai_service python ingest_corpus.py
+    #   docker compose run --rm ai_service python query_examples.py
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000
+
+volumes:
+  postgres_data:

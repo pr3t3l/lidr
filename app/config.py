@@ -20,6 +20,13 @@ class Settings(BaseSettings):
     llm_model: str = "claude-haiku-4-5"
     embeddings_model: str = "text-embedding-3-small"
 
+    # Sesion 08. En docker-compose el host es `postgres` (nombre del servicio);
+    # el default apunta a localhost para ejecutar la app/scripts con `uv run`
+    # contra el Postgres dockerizado expuesto en el 5432.
+    database_url: str = (
+        "postgresql+asyncpg://estimator:estimator@localhost:5432/estimator"
+    )
+
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",

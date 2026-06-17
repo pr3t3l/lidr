@@ -1,0 +1,16 @@
+# El venv es del host (Windows): NO debe copiarse al image; uv lo recrea (Linux).
+.venv/
+# Git y cachés.
+.git/
+.gitignore
+__pycache__/
+*.pyc
+.pytest_cache/
+.python-version
+# Secretos: se inyectan en runtime via env_file en docker-compose, no en build.
+.env
+# Artefactos generados / no necesarios en el image.
+evals/stress/fixtures/pdfs/
+output_examples.txt
+README.md
+*.pdf

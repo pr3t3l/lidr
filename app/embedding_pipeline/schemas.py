@@ -58,17 +58,28 @@ class EmbeddedChunk(Chunk):
     embedding: list[float]
 
 
-class IngestRequest(BaseModel):
-    budgets: list[Budget]
+# --- Contrato del endpoint POST /embeddings/ingest (Sesion 08) ---
+# Pasa de devolver chunks+vectores a persistir un documento con sus chunks y
+# devolver solo identificadores y metricas de la ingesta.
 
 
-class IngestStats(BaseModel):
-    total_budgets: int
-    total_chunks: int
-    total_tokens: int
-    estimated_cost_usd: float
+class IngestDocumentRequest(BaseModel):
+    source_path: str
+    document_type: str
+    # El presupuesto completo, validado contra el schema Budget. Un documento =
+    # un presupuesto historico = N chunks (uno por componente).
+    content: Budget
 
 
-class IngestResponse(BaseModel):
-    chunks: list[EmbeddedChunk]
-    stats: IngestStats
+class IngestDocumentResponse(BaseModel):
+    document_id: int
+    chunks_created: int
+    embedding_dimension: int
+    ingestion_time_ms: int
+
+
+class DuplicateDocumentResponse(BaseModel):
+    """Body del 409 cuando ya existe un documento con ese source_path."""
+
+    detail: str
+    document_id: int

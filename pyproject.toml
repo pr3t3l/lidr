@@ -18,13 +18,20 @@ dependencies = [
     "structlog>=24.4.0",
     "tiktoken>=0.7.0",
     "uvicorn[standard]>=0.46.0",
+    # Sesion 08: persistencia en Postgres + pgvector.
+    "sqlalchemy>=2.0",
+    "asyncpg>=0.29",
+    "pgvector>=0.3",
+    "alembic>=1.13",
+    # httpx pasa de dev a runtime: los scripts query_examples.py / ingest_corpus.py
+    # invocan la app FastAPI in-process via httpx.ASGITransport.
+    "httpx>=0.27.0",
 ]
 
 [dependency-groups]
 dev = [
     "pytest>=8.3.0",
     "pytest-asyncio>=0.24.0",
-    "httpx>=0.27.0",
 ]
 
 [tool.pytest.ini_options]

@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 
 from app.embedding_pipeline.router import router as embeddings_router
-from app.routers import estimations, sessions
+from app.routers import estimations, search, sessions
 
 app = FastAPI(
     title="Estimador CAG",
@@ -25,6 +25,11 @@ app.include_router(
     embeddings_router,
     prefix="/embeddings",
     tags=["embeddings"],
+)
+
+app.include_router(
+    search.router,
+    tags=["search"],
 )
 
 
