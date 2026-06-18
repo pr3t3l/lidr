@@ -1,0 +1,17 @@
+CLIENT: Yeah, thanks for hopping on. So, um, where do I start. We've been around about three years now, bootstrapped mostly, and honestly the product kind of grew in a weird direction. We started as basically a spreadsheet for small shops, and now people use us for all sorts of things we never planned for.
+
+CONSULTANT: No worries, take your time. What's the main thing you're trying to solve right now?
+
+CLIENT: That's the thing, there's a few. Our customers are small businesses, like really small, corner shops, a couple of freelancers, some online sellers. And they keep asking us for, I don't know, more. Some of them want to get paid through us, like actually move money, which scares me a bit because I know there's a ton of rules around that. Others just say our dashboards are ugly and slow and they want better reports.
+
+CONSULTANT: Okay, so payments and reporting are both on the table.
+
+CLIENT: Maybe? Payments would be huge but also a headache. We looked at a competitor last week, they do this whole thing where the business sends an invoice and the customer pays from a link, and it syncs to their accounting. That looked nice. But then half my team says we should focus on the analytics side instead, because that's what people actually log in for. I flip back and forth, honestly.
+
+CONSULTANT: Got it. Any sense of the tech you'd want, or constraints?
+
+CLIENT: Not really my area. We're a small team, two devs, they like to move fast. I think they mentioned not wanting to rebuild everything from scratch. There was something about an API so other tools can plug in, because our bigger customers keep asking to connect their own systems. Oh, and someone said it needs to be secure, because money, obviously. We're not a regulated bank or anything, but it sort of touches finance I guess. We move money for small businesses, that's kind of the heart of it, even if today we just track it in the app.
+
+CONSULTANT: That's helpful. Any timeline or budget in mind?
+
+CLIENT: We've got a bit of runway from a small round. I'd love something in a few months but I know that's probably naive. Mostly I just need to know what's realistic and roughly what it costs, so I can decide whether we even do this or just keep duct-taping the spreadsheet. Does that make sense? I know I'm not giving you a clean brief here.

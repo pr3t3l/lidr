@@ -1,0 +1,13 @@
+CLIENT: So we're a logistics company, mid-size, and we want to modernize. There's a lot we could do. I was thinking we start with a driver app, you know, last-mile, routing, the drivers get their stops optimized. That's probably the big one.
+
+CONSULTANT: Okay, a last-mile driver and routing app. Let's scope that.
+
+CLIENT: Well, hold on. Actually the warehouse is the real bottleneck. Maybe we should do warehouse management first, with the robots, the picking orchestration. The drivers can wait. Or can they? Our biggest client is complaining about delivery visibility, so maybe it's really a tracking and notifications thing for end customers.
+
+CONSULTANT: Those are three fairly different projects. Is there a primary one?
+
+CLIENT: That's what I'm struggling with. There's also this idea of an IoT platform, we've got telemetry coming off the trucks and nobody's using it. And someone pitched me on a whole data lake thing. Honestly some weeks I think we should just integrate the systems we already have and stop buying new ones.
+
+CONSULTANT: Do you have a budget or a deadline that forces a priority?
+
+CLIENT: Not a hard one. The board wants "digital transformation" on a slide by Q4, which means nothing. I think I need you to tell me what gives the best return, because right now I'd happily start any of these and probably change my mind in a month. Let's just say the scope is open.

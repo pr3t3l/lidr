@@ -1,0 +1,13 @@
+CLIENT: Thanks for the time. Let me be concrete because I know what we need. We're a fintech in the open-banking space, regulated, operating in the EU. We need to build a public banking API for our business customers.
+
+CONSULTANT: Great, that's clear. What does the API need to cover?
+
+CLIENT: Three things. First, authentication: OAuth 2.0 authorization-code flow with JWT sessions and per-client rate limiting. Second, PSD2 strong customer authentication, so SCA with an OTP fallback and the usual exemptions for low-value transactions. Third, an immutable audit log of every API call, exported daily, because our auditors require it.
+
+CONSULTANT: And the stack?
+
+CLIENT: Ruby on Rails and PostgreSQL, with Redis for the rate limiting and token store. Our team already runs that stack in production, so no rebuilds. Sector is finance, this is core banking infrastructure, and security is non-negotiable.
+
+CONSULTANT: Any rough sizing in mind?
+
+CLIENT: We estimate it's a few hundred engineering hours across those three components. I mainly want your historical benchmarks to sanity-check our internal number before we commit the budget.
