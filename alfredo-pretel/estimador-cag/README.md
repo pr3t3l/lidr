@@ -81,6 +81,21 @@ Respuesta:
 
 ---
 
+## Interfaz conversacional (Streamlit)
+
+Wrapper de chat sobre el mismo CAG (system prompt y ejemplos idénticos al endpoint).
+
+```bash
+uv sync
+uv run streamlit run streamlit_app.py
+```
+
+Se abre en `http://localhost:8501`. La respuesta se muestra en streaming token a token, el historial persiste en `st.session_state`, y el sidebar muestra el system prompt activo, los ejemplos inyectados y métricas de la última llamada (modelo, tokens entrada/salida, tiempo).
+
+La API key se lee de `.env` (`ANTHROPIC_API_KEY`) y, como alternativa, de `.streamlit/secrets.toml`.
+
+---
+
 ## Arquitectura
 
 \`\`\`
