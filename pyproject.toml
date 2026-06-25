@@ -26,6 +26,10 @@ dependencies = [
     # httpx pasa de dev a runtime: los scripts query_examples.py / ingest_corpus.py
     # invocan la app FastAPI in-process via httpx.ASGITransport.
     "httpx>=0.27.0",
+    # Sesion 10: reranking con cross-encoder local (recall-then-rerank).
+    # Import perezoso en el wrapper: el servicio arranca sin cargar torch salvo
+    # que se active el reranking.
+    "sentence-transformers>=3.0",
 ]
 
 [dependency-groups]

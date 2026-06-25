@@ -18,6 +18,7 @@ from datetime import datetime
 from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
     BigInteger,
+    Computed,
     DateTime,
     ForeignKey,
     Index,
@@ -25,7 +26,7 @@ from sqlalchemy import (
     Text,
     func,
 )
-from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.dialects.postgresql import JSONB, TSVECTOR
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
@@ -78,6 +79,14 @@ class Chunk(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
+    # Sesion 10: columna generada para la rama lexica de la busqueda hibrida.
+    # GENERATED ALWAYS ... STORED: Postgres la recalcula al cambiar `content`.
+    # Config `english` = idioma del corpus (ver migracion 0002).
+    content_tsv: Mapped[str | None] = mapped_column(
+        TSVECTOR,
+        Computed("to_tsvector('english', content)", persisted=True),
+        nullable=True,
+    )
 
     document: Mapped["Document"] = relationship(back_populates="chunks")
 
@@ -91,6 +100,12 @@ class Chunk(Base):
             # su nombre real.
             "ix_chunks_metadata_gin",
             "metadata",
+            postgresql_using="gin",
+        ),
+        # Sesion 10: indice GIN sobre el tsvector para la busqueda full-text.
+        Index(
+            "ix_chunks_content_tsv",
+            "content_tsv",
             postgresql_using="gin",
         ),
     )
