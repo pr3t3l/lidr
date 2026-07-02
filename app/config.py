@@ -19,6 +19,9 @@ class Settings(BaseSettings):
     llm_provider: str = "anthropic"
     llm_model: str = "claude-haiku-4-5"
     embeddings_model: str = "text-embedding-3-small"
+    # Sesion 11: modelo OpenAI del generador estructurado de estimaciones
+    # (Responses API, structured outputs) y juez por defecto de RAGAS.
+    generation_model: str = "gpt-4o-mini"
 
     # Sesion 08. En docker-compose el host es `postgres` (nombre del servicio);
     # el default apunta a localhost para ejecutar la app/scripts con `uv run`

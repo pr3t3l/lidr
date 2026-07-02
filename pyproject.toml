@@ -37,6 +37,16 @@ dev = [
     "pytest>=8.3.0",
     "pytest-asyncio>=0.24.0",
 ]
+# Sesion 11: evaluacion de generacion con RAGAS. Grupo aparte (pesado: langchain,
+# datasets) para no arrastrarlo a la imagen del servicio; se instala con
+# `uv sync --group ragas` para correr evals/generation/run_ragas.py.
+ragas = [
+    "ragas>=0.2",
+    "langchain-openai>=0.2",
+    # ragas 0.4.x imports langchain_community.chat_models.vertexai at load time;
+    # that shim was dropped in langchain-community 0.4, so pin to the 0.3 series.
+    "langchain-community>=0.3,<0.4",
+]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"

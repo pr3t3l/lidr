@@ -1,36 +1,41 @@
 {
-  "description": "Golden set for Session 10 retrieval evaluation. 5 representative project descriptions to estimate. Relevance is hand-annotated at the budget (document) level: which historical budgets are genuine estimation precedents for the described project. document_id values map to the documents table (see metadata.budget_id). Several queries embed a 'similar-but-not-relevant' trap (a same-sector budget that is close in vector space yet a poor precedent) to expose where hybrid/reranking help.",
+  "description": "Golden set for Sessions 10 & 11. 5 representative project descriptions to estimate. `relevant_documents` = hand-annotated relevant historical budgets (used by the Session 10 retrieval eval). `ground_truth` = the expert reference estimate for the query (added in Session 11 for RAGAS), grounded in the actual component hours of the relevant budgets. document_id values map to the documents table. Several queries embed a 'similar-but-not-relevant' trap.",
   "relevance_unit": "document",
   "queries": [
     {
       "id": "Q1",
       "query": "Online store to sell products to consumers: product catalog, search, shopping cart, checkout with payment processing, and an admin panel to manage inventory and orders.",
       "relevant_documents": [2, 6],
-      "note": "E-commerce. Direct match: 2 (headless e-commerce). 6 (scan-and-go grocery) shares cart/checkout/payments in the same sector."
+      "note": "E-commerce. Direct match: 2 (headless e-commerce). 6 (scan-and-go grocery) shares cart/checkout/payments in the same sector.",
+      "ground_truth": "Online store, ~840h. Headless storefront ~200h; product catalog / information management (incl. inventory admin) ~160h; cart and checkout flow ~160h; payment processing ~200h; faceted product search ~120h. Precedents: headless e-commerce (doc 2) for storefront/catalog/cart/search; scan-and-go grocery (doc 6) for in-store payment."
     },
     {
       "id": "Q2",
       "query": "A service to accept and route customers' card payments across multiple acquirers, with settlement reconciliation, retries and fraud checks.",
       "relevant_documents": [5],
-      "note": "Card payment acquiring. Trap: 1 (mobile banking API, OAuth/PSD2) is vector-close (finance, 'payments/PSD2') but is account/auth banking, not card acquiring."
+      "note": "Card payment acquiring. Trap: 1 (mobile banking API, OAuth/PSD2) is vector-close (finance, 'payments/PSD2') but is account/auth banking, not card acquiring.",
+      "ground_truth": "Card payment platform, ~540h. Payment orchestration / multi-acquirer routing core ~240h; PCI-DSS token vault ~160h; settlement reconciliation ~140h. Fraud checks have no historical precedent in the corpus (insufficient data). Precedent: card payment orchestrator (doc 5)."
     },
     {
       "id": "Q3",
       "query": "A system for a hospital to store and manage patient medical records and exchange them between providers using healthcare interoperability standards.",
       "relevant_documents": [3],
-      "note": "EHR / records / interoperability. Trap: 9 (telemedicine + prescriptions) is same sector (healthcare) but about remote consultations, not records."
+      "note": "EHR / records / interoperability. Trap: 9 (telemedicine + prescriptions) is same sector (healthcare) but about remote consultations, not records.",
+      "ground_truth": "EHR system, ~720h. Patient record CRUD ~200h; HL7 FHIR R4 interoperability gateway ~240h; role-based access control ~120h; patient portal UI ~160h. Precedent: EHR portal with HL7 FHIR (doc 3)."
     },
     {
       "id": "Q4",
       "query": "Software to optimize delivery routes for our drivers and let end customers track their last-mile shipments in real time from a mobile app.",
       "relevant_documents": [8],
-      "note": "Last-mile routing + driver/customer apps. Trap: 13 (warehouse management with robots) is same sector (logistics) but in-warehouse, not last-mile."
+      "note": "Last-mile routing + driver/customer apps. Trap: 13 (warehouse management with robots) is same sector (logistics) but in-warehouse, not last-mile.",
+      "ground_truth": "Last-mile delivery, ~560h. VRP route optimizer ~200h; driver mobile app ~200h; operations console ~160h. End-customer real-time tracking is only partially covered by the driver-app precedent. Precedent: last-mile delivery routing (doc 8)."
     },
     {
       "id": "Q5",
       "query": "A data platform that ingests sensor telemetry from industrial equipment in real time, runs predictive maintenance models, and shows live dashboards to plant operators.",
       "relevant_documents": [4, 10, 15],
-      "note": "Industrial telemetry + predictive maintenance + dashboards. Multiple genuine precedents: 4 (IoT PLC telemetry), 10 (predictive maintenance CNC), 15 (energy telemetry aggregation)."
+      "note": "Industrial telemetry + predictive maintenance + dashboards. Multiple genuine precedents: 4 (IoT PLC telemetry), 10 (predictive maintenance CNC), 15 (energy telemetry aggregation).",
+      "ground_truth": "Industrial telemetry + predictive maintenance, ~820h. Real-time telemetry ingestion (MQTT / sensor) ~160h; time-series store ~120h; anomaly / predictive maintenance model ~220h; operator real-time dashboards ~200h; threshold alerting ~120h. Precedents: IoT PLC telemetry (doc 4), predictive maintenance CNC (doc 10), energy telemetry aggregation (doc 15)."
     }
   ]
 }
