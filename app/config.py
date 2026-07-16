@@ -22,6 +22,9 @@ class Settings(BaseSettings):
     # Sesion 11: modelo OpenAI del generador estructurado de estimaciones
     # (Responses API, structured outputs) y juez por defecto de RAGAS.
     generation_model: str = "gpt-4o-mini"
+    # Sesion 12: modelo del agente (Responses API, reasoning). gpt-5 para la
+    # ejecucion real; gpt-5-mini para depurar la mecanica del bucle (mas barato).
+    agent_model: str = "gpt-5"
 
     # Sesion 08. En docker-compose el host es `postgres` (nombre del servicio);
     # el default apunta a localhost para ejecutar la app/scripts con `uv run`

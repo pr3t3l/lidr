@@ -1,0 +1,13 @@
+CLIENT: Thanks for coming in. We're a regional retail-and-logistics company and this one is big, several moving parts, so bear with me while I lay it all out.
+
+First, we need a proper online store for our customers — a product catalog with search, a shopping cart, and checkout. Right now we only sell through third-party marketplaces and we want our own storefront where people browse and buy directly.
+
+Second, and this is a completely separate thing, we run our own delivery fleet. So we need the last-mile piece: route optimization so the drivers take the best route, a mobile app the drivers use out on the road, and ideally letting customers see where their order is in real time.
+
+Third — and this is the part that always gets underestimated — all of this has to talk to our existing ERP. Inventory, orders and invoicing all live in the ERP today, so we need an integration layer that syncs data both ways between these new systems and the ERP.
+
+And fourth, the payments side genuinely worries me. Long term we want to accept and route card payments ourselves across more than one acquirer, and reconcile the settlements at the end of each day, rather than depending on the marketplaces. That may well be its own workstream.
+
+CONSULTANT: That's a lot of surface area. Any sense of priority or budget?
+
+CLIENT: Honestly, not yet. What I actually need from you first is a realistic estimate, broken down by piece, based on what similar projects have historically cost. Once I see the numbers per component and the total, then we can talk about phasing and budget. Today I just need the estimate.
