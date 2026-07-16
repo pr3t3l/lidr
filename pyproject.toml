@@ -30,6 +30,10 @@ dependencies = [
     # Import perezoso en el wrapper: el servicio arranca sin cargar torch salvo
     # que se active el reranking.
     "sentence-transformers>=3.0",
+    "langgraph>=1.2.2",
+    "langgraph-checkpoint-postgres>=3.1.0",
+    "logfire[asyncpg,httpx]>=4.37.0",
+    "psycopg[binary]>=3.3.4",
 ]
 
 [dependency-groups]
