@@ -1,7 +1,16 @@
+import asyncio
+import sys
+
 from fastapi import FastAPI
 
-from app.embedding_pipeline.router import router as embeddings_router
-from app.routers import estimations, search, sessions
+# The LangGraph Postgres checkpointer uses psycopg async, which on Windows cannot
+# run on the default ProactorEventLoop; select the SelectorEventLoop policy so the
+# /estimate/graph endpoint works under `uv run uvicorn` on Windows too.
+if sys.platform == "win32":
+    asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
+
+from app.embedding_pipeline.router import router as embeddings_router  # noqa: E402
+from app.routers import estimations, graph_estimate, search, sessions  # noqa: E402
 
 app = FastAPI(
     title="Estimador CAG",
@@ -30,6 +39,11 @@ app.include_router(
 app.include_router(
     search.router,
     tags=["search"],
+)
+
+app.include_router(
+    graph_estimate.router,
+    tags=["graph"],
 )
 
 

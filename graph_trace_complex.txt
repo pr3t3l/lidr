@@ -1,0 +1,61 @@
+13:19:26.130 estimation_run
+13:19:26.141   node: extract_requirements
+13:19:26.485     POST api.openai.com/v1/responses
+13:19:30.216     requirements extracted
+13:19:30.218   node: classify_components
+13:19:30.221     POST api.openai.com/v1/responses
+13:19:35.467     components classified
+13:19:35.471   node: search_budgets
+13:19:35.482     POST api.openai.com/v1/embeddings
+13:19:35.940     BEGIN;
+13:19:35.947     ROLLBACK;
+13:19:35.952     BEGIN;
+13:19:44.092     POST api.openai.com/v1/embeddings
+13:19:45.236     POST api.openai.com/v1/embeddings
+13:19:46.229     POST api.openai.com/v1/embeddings
+13:19:47.606     POST api.openai.com/v1/embeddings
+13:19:49.279     POST api.openai.com/v1/embeddings
+13:19:50.439     POST api.openai.com/v1/embeddings
+13:19:51.267     POST api.openai.com/v1/embeddings
+13:19:52.215     POST api.openai.com/v1/embeddings
+13:19:53.288     POST api.openai.com/v1/embeddings
+13:19:54.695     POST api.openai.com/v1/embeddings
+13:19:56.159     POST api.openai.com/v1/embeddings
+13:20:02.388     ROLLBACK;
+13:20:02.393     budget matches found
+13:20:02.397   node: generate_estimate
+13:20:02.398     estimate generated
+13:20:02.402   node: validate_and_consolidate
+13:20:02.403     estimate validated
+
+================================================================================
+GRAPH RUN SUMMARY  (thread_id=est-complex-001)
+================================================================================
+requirements: 11
+  component: Online Store Frontend [frontend]
+  component: Product Catalog Management [backend]
+  component: Search Functionality [frontend]
+  component: Shopping Cart System [backend]
+  component: Checkout Process [backend]
+  component: Last-Mile Delivery Optimization [backend]
+  component: Driver Mobile Application [mobile]
+  component: Real-Time Order Tracking [frontend]
+  component: ERP Integration for Inventory Management [integration]
+  component: Order and Invoicing Data Sync [integration]
+  component: Payment Processing System [payments]
+  component: Payment Settlement Reconciliation [payments]
+budget_matches (accumulator): 36
+status: validated
+estimate total: 2113.5 hours
+  - Online Store Frontend: 160.0h
+  - Product Catalog Management: 146.7h
+  - Search Functionality: 146.7h
+  - Shopping Cart System: 186.7h
+  - Checkout Process: 160.0h
+  - Last-Mile Delivery Optimization: 186.7h
+  - Driver Mobile Application: 186.7h
+  - Real-Time Order Tracking: 173.3h
+  - ERP Integration for Inventory Management: 193.3h
+  - Order and Invoicing Data Sync: 206.7h
+  - Payment Processing System: 180.0h
+  - Payment Settlement Reconciliation: 186.7h
