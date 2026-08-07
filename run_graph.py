@@ -23,19 +23,25 @@ if sys.platform == "win32":
 
 import logfire
 from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
+from opentelemetry.trace import format_trace_id
 
 from app.graph.build import build_graph
 from app.graph.observability import configure_observability, pg_checkpointer_uri
 
 
-def summarize(result: dict, thread_id: str) -> str:
+def summarize(result: dict, thread_id: str, trace_id: str | None = None) -> str:
     lines = ["", "=" * 80, f"GRAPH RUN SUMMARY  (thread_id={thread_id})", "=" * 80]
+    if trace_id:
+        lines.append(f"logfire trace_id: {trace_id}")
     lines.append(f"requirements: {len(result.get('requirements', []))}")
     for c in result.get("components", []):
         lines.append(f"  component: {c['name']} [{c['category']}]")
     lines.append(f"budget_matches (accumulator): {len(result.get('budget_matches', []))}")
     est = result.get("estimate") or {}
-    lines.append(f"status: {result.get('status')}")
+    interrupts = result.get("__interrupt__", ())
+    status = "awaiting_human_review" if interrupts else result.get("status")
+    lines.append(f"status: {status}")
+    lines.append(f"confidence: {result.get('confidence')}")
     lines.append(f"estimate total: {est.get('total_estimated')} {est.get('unit', 'hours')}")
     for b in est.get("breakdown", []):
         flag = "" if b.get("reference_amounts") else "  <- no reference"
@@ -44,6 +50,10 @@ def summarize(result: dict, thread_id: str) -> str:
         lines.append("errors:")
         for e in result["errors"]:
             lines.append(f"  - {e}")
+    if interrupts:
+        payload = interrupts[0].value
+        lines.append(f"interrupt reason: {payload.get('reason')}")
+        lines.append(f"resume through POST /estimate/graph/{thread_id}/resume")
     return "\n".join(lines)
 
 
@@ -62,10 +72,11 @@ async def main() -> int:
         await checkpointer.setup()  # idempotent: creates checkpoint tables on first run
         graph = build_graph(checkpointer)
         config = {"configurable": {"thread_id": thread_id}}
-        with logfire.span("estimation_run", thread_id=thread_id):
+        with logfire.span("estimation_run", thread_id=thread_id) as root_span:
+            trace_id = format_trace_id(root_span.get_span_context().trace_id)
             result = await graph.ainvoke({"transcript": transcript}, config)
 
-    summary = summarize(result, thread_id)
+    summary = summarize(result, thread_id, trace_id)
     print(summary)
     if args.out:
         args.out.write_text(summary, encoding="utf-8")

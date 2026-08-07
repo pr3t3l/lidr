@@ -1,0 +1,6 @@
+The client needs a control platform for a quantum satellite constellation.
+It must schedule entanglement distribution between orbital nodes, reconcile
+telemetry from experimental photonic hardware, and predict decoherence windows
+before autonomously rerouting the quantum links. The hardware protocols are
+proprietary, no implementation specification exists yet, and the team has never
+delivered a comparable system. The client still requests a fixed estimate.

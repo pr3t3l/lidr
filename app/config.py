@@ -25,6 +25,10 @@ class Settings(BaseSettings):
     # Sesion 12: modelo del agente (Responses API, reasoning). gpt-5 para la
     # ejecucion real; gpt-5-mini para depurar la mecanica del bucle (mas barato).
     agent_model: str = "gpt-5"
+    # Sesion 14: por debajo de este valor la ejecucion se pausa para revision.
+    confidence_threshold: float = 0.75
+    # Cross-encoder logits below zero are treated as no reliable precedent.
+    precedent_score_threshold: float = 0.0
 
     # Sesion 08. En docker-compose el host es `postgres` (nombre del servicio);
     # el default apunta a localhost para ejecutar la app/scripts con `uv run`
