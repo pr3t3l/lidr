@@ -198,6 +198,10 @@ async def search_budgets(
                 "year": meta.get("year"),
                 "component": _component_name(c.content),
                 "reference_amount": meta.get("estimated_hours"),
+                # With rerank=True this is the cross-encoder relevance logit.
+                # Session 14 uses it to distinguish a real precedent from a
+                # merely top-ranked result in a corpus that always returns k rows.
+                "relevance_score": c.score,
                 "snippet": " ".join(c.content.split())[:160],
             }
         )

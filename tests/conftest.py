@@ -97,7 +97,22 @@ def reset_store() -> Iterator[None]:
 
 
 @pytest.fixture
-async def client(reset_store: None) -> AsyncClient:  # noqa: ARG001
+async def client(
+    reset_store: None,  # noqa: ARG001
+    monkeypatch: pytest.MonkeyPatch,
+) -> AsyncClient:
+    # app.main creates the embedding chunker at import time. Keep the API tests
+    # fully offline instead of letting tiktoken download cl100k_base on a fresh
+    # machine; token-count accuracy is outside these session tests.
+    class _OfflineEncoding:
+        @staticmethod
+        def encode(text: str) -> list[str]:
+            return text.split()
+
+    monkeypatch.setattr(
+        "tiktoken.encoding_for_model",
+        lambda _model: _OfflineEncoding(),
+    )
     from app.main import app
 
     transport = ASGITransport(app=app)

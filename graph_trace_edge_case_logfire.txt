@@ -1,0 +1,25 @@
+
+================================================================================
+GRAPH RUN SUMMARY  (thread_id=s14-edge-delivery-20260806)
+================================================================================
+logfire trace_id: 019fd937699ebe9fc77c8efa58fd8f74
+requirements: 3
+  component: entanglement distribution [integration]
+  component: telemetry reconciliation [data]
+  component: decoherence prediction [backend]
+budget_matches (accumulator): 0
+status: awaiting_human_review
+confidence: 0.0
+estimate total: 0.0 hours
+  - entanglement distribution: 0.0h  <- no reference
+  - telemetry reconciliation: 0.0h  <- no reference
+  - decoherence prediction: 0.0h  <- no reference
+errors:
+  - validation: no reference budget found
+  - validation: estimate 0.0h outside sane range [8, 4000]
+  - validation: no reference budget found
+  - validation: estimate 0.0h outside sane range [8, 4000]
+  - validation: no reference budget found
+  - validation: estimate 0.0h outside sane range [8, 4000]
+interrupt reason: low_confidence_estimate
+resume through POST /estimate/graph/s14-edge-delivery-20260806/resume

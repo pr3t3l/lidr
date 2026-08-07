@@ -2,6 +2,56 @@
 
 Servicio de estimacion de software con arquitectura CAG (contexto inyectado en cada llamada al LLM).
 
+## Sistema multi-agente + human-in-the-loop (Sesion 14)
+
+La rama `session-14/pre-work` reorganiza el grafo de la Sesion 13 como una
+topologia supervisor/workers sin cambiar la infraestructura:
+
+- `supervisor` decide en runtime el siguiente especialista mediante `Command` y
+  guarda cada decision en el reducer `routing_history`.
+- `requirements_extractor` usa solo el modelo; `budget_searcher` solo puede usar
+  `search_budgets`; `estimate_generator`, `calculate_estimate`; y
+  `coherence_validator`, `validate_estimate`.
+- `agent_contributions`, `budget_matches`, `routing_history` y `errors` son
+  canales acumuladores del estado tipado compartido.
+- El validador calcula confianza a partir de cobertura de precedentes y errores.
+  Los resultados del reranker con logit inferior a `PRECEDENT_SCORE_THRESHOLD`
+  no cuentan como precedentes fiables.
+- Una confianza inferior a `CONFIDENCE_THRESHOLD` (0.75 por defecto), o una
+  validacion fallida, enruta a `human_review_gate`, que pausa con `interrupt()`.
+  `AsyncPostgresSaver` conserva el estado hasta recibir `approve`, `adjust` o
+  `reject`.
+
+Iniciar una estimacion:
+
+```bash
+curl -X POST http://localhost:8000/estimate/graph \
+  -H "Content-Type: application/json" \
+  -d '{"transcript":"Build an authentication API"}'
+```
+
+Si la respuesta contiene `"status":"awaiting_human_review"`, se reanuda con
+el mismo `estimation_id`:
+
+```bash
+curl -X POST http://localhost:8000/estimate/graph/ESTIMATION_ID/resume \
+  -H "Content-Type: application/json" \
+  -d '{"action":"approve","notes":"Risk accepted by reviewer"}'
+```
+
+Para `adjust`, el body debe incluir `estimate`; `reject` deja la estimacion en
+`null`. La demostracion que debe producir una pausa se ejecuta con:
+
+```bash
+uv run python run_graph.py examples/transcripts/sample_transcript_edge_case.txt
+```
+
+Evidencia de la ejecucion de entrega (`thread_id=s14-edge-delivery-20260806`,
+`confidence=0.0`, `status=awaiting_human_review`):
+
+- [Traza publica en Logfire](https://logfire-us.pydantic.dev/public-trace/6828aff0-bdb3-4113-b088-e56dd416fb79?spanId=a5df1c1a648534fd)
+- Resumen local: `graph_trace_edge_case_logfire.txt`.
+
 Ramas con entregables:
 
 - `pre-session-05` — memoria conversacional + adjuntos.
