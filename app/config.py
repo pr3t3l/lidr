@@ -29,6 +29,8 @@ class Settings(BaseSettings):
     confidence_threshold: float = 0.75
     # Cross-encoder logits below zero are treated as no reliable precedent.
     precedent_score_threshold: float = 0.0
+    # Shared only by the business backend and AI service inside compose.
+    ai_service_token: str = "local-development-token"
 
     # Sesion 08. En docker-compose el host es `postgres` (nombre del servicio);
     # el default apunta a localhost para ejecutar la app/scripts con `uv run`

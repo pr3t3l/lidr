@@ -1,41 +1,73 @@
 services:
-  postgres:
-    image: pgvector/pgvector:pg16
-    environment:
-      POSTGRES_DB: estimator
-      POSTGRES_USER: estimator
-      POSTGRES_PASSWORD: estimator
+  business-backend:
+    build:
+      context: ./business-backend
     ports:
-      # Default 5432; override con POSTGRES_HOST_PORT si ese puerto del host ya
-      # esta ocupado (p. ej. otro Postgres local): POSTGRES_HOST_PORT=5433 docker compose up -d postgres
-      - "${POSTGRES_HOST_PORT:-5432}:5432"
+      - "${BUSINESS_PORT:-3000}:3000"
+    environment:
+      RAILS_ENV: production
+      SECRET_KEY_BASE: ${SECRET_KEY_BASE:-local-development-secret-key-base}
+      DATABASE_URL: postgresql://${BUSINESS_DB_USER:-business}:${BUSINESS_DB_PASSWORD:-business}@relational-db:5432/${BUSINESS_DB_NAME:-business}
+      AI_SERVICE_URL: ${AI_SERVICE_URL:-http://ai-service:8000}
+      AI_SERVICE_TOKEN: ${AI_SERVICE_TOKEN:-local-development-token}
+    depends_on:
+      relational-db:
+        condition: service_healthy
+      ai-service:
+        condition: service_healthy
+    restart: unless-stopped
+
+  ai-service:
+    build:
+      context: .
+      dockerfile: ai-service/Dockerfile
+    expose:
+      - "8000"
+    environment:
+      OPENAI_API_KEY: ${OPENAI_API_KEY}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      LLM_PROVIDER: ${LLM_PROVIDER:-anthropic}
+      LLM_MODEL: ${LLM_MODEL:-claude-haiku-4-5}
+      LOGFIRE_TOKEN: ${LOGFIRE_TOKEN:-}
+      AI_SERVICE_TOKEN: ${AI_SERVICE_TOKEN:-local-development-token}
+      DATABASE_URL: postgresql+asyncpg://${VECTOR_DB_USER:-estimator}:${VECTOR_DB_PASSWORD:-estimator}@vector-db:5432/${VECTOR_DB_NAME:-estimator}
+      CONFIDENCE_THRESHOLD: ${CONFIDENCE_THRESHOLD:-0.75}
+      PRECEDENT_SCORE_THRESHOLD: ${PRECEDENT_SCORE_THRESHOLD:-0.0}
+    depends_on:
+      vector-db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  relational-db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: ${BUSINESS_DB_USER:-business}
+      POSTGRES_PASSWORD: ${BUSINESS_DB_PASSWORD:-business}
+      POSTGRES_DB: ${BUSINESS_DB_NAME:-business}
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - relational_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U estimator -d estimator"]
+      test: ["CMD-SHELL", "pg_isready -U ${BUSINESS_DB_USER:-business} -d ${BUSINESS_DB_NAME:-business}"]
       interval: 5s
       timeout: 5s
       retries: 10
+    restart: unless-stopped
 
-  ai_service:
-    build: .
-    depends_on:
-      postgres:
-        condition: service_healthy
-    # Las API keys (OPENAI_API_KEY, ANTHROPIC_API_KEY) se inyectan desde .env.
-    env_file:
-      - .env
+  vector-db:
+    image: pgvector/pgvector:pg16
     environment:
-      # Override del host de BD: dentro de la red de compose el servicio se llama
-      # `postgres` (no localhost). Tiene prioridad sobre lo que venga en .env.
-      DATABASE_URL: postgresql+asyncpg://estimator:estimator@postgres:5432/estimator
-    ports:
-      - "8000:8000"
-    # Server por defecto. Para tareas puntuales:
-    #   docker compose run --rm ai_service alembic upgrade head
-    #   docker compose run --rm ai_service python ingest_corpus.py
-    #   docker compose run --rm ai_service python query_examples.py
-    command: uvicorn app.main:app --host 0.0.0.0 --port 8000
+      POSTGRES_USER: ${VECTOR_DB_USER:-estimator}
+      POSTGRES_PASSWORD: ${VECTOR_DB_PASSWORD:-estimator}
+      POSTGRES_DB: ${VECTOR_DB_NAME:-estimator}
+    volumes:
+      - vector_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${VECTOR_DB_USER:-estimator} -d ${VECTOR_DB_NAME:-estimator}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
 
 volumes:
-  postgres_data:
+  relational_data:
+  vector_data:

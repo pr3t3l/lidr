@@ -1,7 +1,7 @@
 import asyncio
 import sys
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 
 # The LangGraph Postgres checkpointer uses psycopg async, which on Windows cannot
 # run on the default ProactorEventLoop; select the SelectorEventLoop policy so the
@@ -11,6 +11,7 @@ if sys.platform == "win32":
 
 from app.embedding_pipeline.router import router as embeddings_router  # noqa: E402
 from app.routers import estimations, graph_estimate, search, sessions  # noqa: E402
+from app.security import verify_service_token  # noqa: E402
 
 app = FastAPI(
     title="Estimador CAG",
@@ -22,6 +23,7 @@ app.include_router(
     estimations.router,
     prefix="/api/v1",
     tags=["estimaciones (legacy)"],
+    dependencies=[Depends(verify_service_token)],
 )
 
 app.include_router(
@@ -44,6 +46,7 @@ app.include_router(
 app.include_router(
     graph_estimate.router,
     tags=["graph"],
+    dependencies=[Depends(verify_service_token)],
 )
 
 

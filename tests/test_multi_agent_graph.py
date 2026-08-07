@@ -157,6 +157,7 @@ async def test_http_contract_returns_pause_and_resumes(client, monkeypatch) -> N
     started = await client.post(
         "/estimate/graph",
         json={"transcript": "Unknown legacy integration", "estimation_id": "http-hitl"},
+        headers={"X-Service-Token": "local-development-token"},
     )
     assert started.status_code == 200, started.text
     assert started.json()["status"] == "awaiting_human_review"
@@ -165,7 +166,25 @@ async def test_http_contract_returns_pause_and_resumes(client, monkeypatch) -> N
     resumed = await client.post(
         "/estimate/graph/http-hitl/resume",
         json={"action": "approve", "notes": "reviewed"},
+        headers={"X-Service-Token": "local-development-token"},
     )
     assert resumed.status_code == 200, resumed.text
     assert resumed.json()["status"] == "approved"
     assert resumed.json()["review"] is None
+
+
+async def test_graph_endpoint_rejects_missing_service_token(client) -> None:
+    response = await client.post(
+        "/estimate/graph",
+        json={"transcript": "Build auth"},
+    )
+    assert response.status_code == 401
+
+
+async def test_graph_endpoint_rejects_invalid_service_token(client) -> None:
+    response = await client.post(
+        "/estimate/graph",
+        json={"transcript": "Build auth"},
+        headers={"X-Service-Token": "wrong"},
+    )
+    assert response.status_code == 401
