@@ -14,3 +14,8 @@ evals/stress/fixtures/pdfs/
 output_examples.txt
 README.md
 *.pdf
+
+# The AI image uses the repository root as build context but does not need the
+# separate Rails service or deployment documentation.
+business-backend/
+docs/

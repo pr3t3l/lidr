@@ -2,6 +2,9 @@
 
 Servicio de estimacion de software con arquitectura CAG (contexto inyectado en cada llamada al LLM).
 
+Despliegue local de los cuatro contenedores: [`docs/deployment-local.md`](docs/deployment-local.md).
+Resultados de la verificación: [`docs/docker-compose-verification.md`](docs/docker-compose-verification.md).
+
 ## Sistema multi-agente + human-in-the-loop (Sesion 14)
 
 La rama `session-14/pre-work` reorganiza el grafo de la Sesion 13 como una
